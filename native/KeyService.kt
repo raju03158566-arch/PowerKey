@@ -104,24 +104,10 @@ class KeyService : AccessibilityService() {
             lastUp = 0L
             lastDown = 0L
             wokeAt = now
-            wake()
+            startActivity(Intent(this, WakeActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("blank", true))
         }
-    }
-
-    /** Lights the display directly; WakeActivity is the backup if the phone blocks that. */
-    @Suppress("DEPRECATION")
-    private fun wake() {
-        val power = getSystemService(PowerManager::class.java)
-        val flags = PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-            PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE
-        power.newWakeLock(flags, "powerkey:button").acquire(1000)
-        handler.postDelayed({
-            if (!power.isInteractive) {
-                startActivity(Intent(this, WakeActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    .putExtra("blank", true))
-            }
-        }, 300)
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {

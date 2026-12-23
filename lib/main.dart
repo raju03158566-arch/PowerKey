@@ -17,11 +17,15 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   static const channel = MethodChannel('powerkey');
   final text = TextEditingController();
+  bool voice = false;
 
   @override
   void initState() {
     super.initState();
     channel.invokeMethod<String>('getText').then((v) => text.text = v ?? '');
+    channel.invokeMethod<bool>('getVoice').then((on) {
+      if (on == true) setVoice(true);
+    });
   }
 
   @override
@@ -35,12 +39,23 @@ class _HomeState extends State<Home> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> setVoice(bool on) async {
+    var result = false;
+    if (on) {
+      result = await channel.invokeMethod<bool>('start') ?? false;
+      if (!result) say('Allow the microphone in app settings, then try again.');
+    } else {
+      await channel.invokeMethod('stop');
+    }
+    if (mounted) setState(() => voice = result);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('PowerKey')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('Press both volume buttons to lock. Hold them for 1 second for the power menu.'),
+        const Text('Press both volume buttons to turn the screen off or on. With the screen on, hold them for 1 second for the power menu.'),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () => channel.invokeMethod('access'),
@@ -61,14 +76,13 @@ class _HomeState extends State<Home> {
           child: const Text('Save text'),
         ),
         const SizedBox(height: 32),
-        FilledButton(
-          onPressed: () async {
-            final ok = await channel.invokeMethod<bool>('start') ?? false;
-            say(ok ? 'Voice starting. Check the notification.' : 'Allow the microphone in app settings, then try again.');
-          },
-          child: const Text('Start listening'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Voice command'),
+          subtitle: const Text('Say "screen on" to show your text'),
+          value: voice,
+          onChanged: setVoice,
         ),
-        TextButton(onPressed: () => channel.invokeMethod('stop'), child: const Text('Stop listening')),
       ]),
     );
   }

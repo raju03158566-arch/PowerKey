@@ -14,6 +14,11 @@ class WakeActivity : Activity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
+        // Button wake: only light the screen, then get out of the way
+        if (intent.getBooleanExtra("blank", false)) {
+            Handler(Looper.getMainLooper()).postDelayed({ finish() }, 500)
+            return
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(TextView(this).apply {
             text = getSharedPreferences("powerkey", MODE_PRIVATE).getString("text", "Hello")
